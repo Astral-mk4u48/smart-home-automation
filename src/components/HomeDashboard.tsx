@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, Bookmark, SlidersHorizontal, Zap } from 'lucide-react';
+import { Activity, Bookmark, Keyboard, SlidersHorizontal, X, Zap } from 'lucide-react';
 import type {
   AutomationAction,
   AutomationTrigger,
@@ -30,6 +30,7 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
   const [view, setView] = useState<ViewId>('deck');
   const [energyRange, setEnergyRange] = useState<EnergyRange>('24h');
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -54,6 +55,11 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
+      if (event.key === 'Escape') {
+        setShowShortcuts(false);
+        return;
+      }
+
       if (isTyping || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
@@ -62,7 +68,10 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
       else if (event.key === '2') setView('energy');
       else if (event.key === '3') setView('automations');
       else if (event.key === '4') setView('states');
-      else if (event.key === '/') {
+      else if (event.key === '?') {
+        event.preventDefault();
+        setShowShortcuts((open) => !open);
+      } else if (event.key === '/') {
         event.preventDefault();
         setView('deck');
         setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -281,6 +290,19 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
     });
   }
 
+  async function handleResetDeck() {
+    await withBusy('reset-deck', async () => {
+      const res = await fetch('/api/reset', { method: 'POST' });
+      if (!res.ok) {
+        flashNotice('error', 'Could not reset home deck state.');
+        return;
+      }
+      const body = (await res.json()) as { dashboard: DashboardPayload };
+      setData(body.dashboard);
+      flashNotice('info', 'Restored default 12-node deck configuration.');
+    });
+  }
+
   async function handleDeleteRule(ruleId: string) {
     await withBusy(ruleId, async () => {
       const res = await fetch(`/api/automations/${ruleId}`, { method: 'DELETE' });
@@ -380,6 +402,14 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
             <div>
               <span className="text-ink font-semibold">{activeRules}</span> rules
             </div>
+            <button
+              type="button"
+              onClick={() => setShowShortcuts(true)}
+              aria-label="Open keyboard shortcuts"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-canvas text-muted hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Keyboard className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </header>
@@ -456,9 +486,57 @@ export function HomeDashboard({ initialData }: { initialData: DashboardPayload }
             onApplyState={handleApplyState}
             onCaptureState={handleCaptureState}
             onDeleteState={handleDeleteState}
+            onResetDeck={handleResetDeck}
           />
         )}
       </main>
+
+      {showShortcuts && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard shortcuts"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-ink/30 p-4"
+          onClick={() => setShowShortcuts(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-lg border border-border bg-surface p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="text-base font-semibold text-ink">Keyboard Navigation</h2>
+              <button
+                type="button"
+                onClick={() => setShowShortcuts(false)}
+                aria-label="Close shortcuts dialog"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <dl className="mt-4 divide-y divide-border text-sm">
+              {[
+                ['1', 'Switch to Control Deck'],
+                ['2', 'Switch to Energy Monitor'],
+                ['3', 'Switch to Automations'],
+                ['4', 'Switch to Save States'],
+                ['/', 'Focus device filter'],
+                ['?', 'Toggle this shortcut reference'],
+                ['Esc', 'Close dialog'],
+              ].map(([key, desc]) => (
+                <div key={key} className="flex items-center justify-between py-2">
+                  <dt className="text-muted">{desc}</dt>
+                  <dd>
+                    <kbd className="rounded border border-border bg-canvas px-2 py-0.5 font-mono text-xs text-ink">
+                      {key}
+                    </kbd>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

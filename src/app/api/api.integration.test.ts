@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { GET as getDashboard } from './dashboard/route';
 import { PATCH as patchDevice } from './devices/[id]/route';
 import { GET as getHealth } from './healthz/route';
+import { POST as resetDeck } from './reset/route';
 import { POST as applyState } from './states/[id]/apply/route';
 import { POST as createState } from './states/route';
 import { resetMemoryRateLimiter } from '@/lib/rate-limit';
@@ -84,5 +85,12 @@ describe('API route integration', () => {
     const dash = (await dashRes.json()) as { energy: { range: string; series: unknown[] } };
     expect(dash.energy.range).toBe('7d');
     expect(dash.energy.series).toHaveLength(7);
+
+    const resetRes = await resetDeck(
+      new Request('http://localhost:3000/api/reset', { method: 'POST' }),
+    );
+    expect(resetRes.status).toBe(200);
+    const resetBody = (await resetRes.json()) as { dashboard: { saveStates: unknown[] } };
+    expect(resetBody.dashboard.saveStates).toHaveLength(3);
   });
 });
