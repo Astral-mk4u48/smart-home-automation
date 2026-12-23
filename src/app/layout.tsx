@@ -14,7 +14,7 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://smart-home-automation.vercel.app';
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://smart-home-automation-zeta.vercel.app';
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),

@@ -55,9 +55,9 @@ npm run check
 
 ## Deployment
 
-- **Live Production URL**: https://smart-home-automation-astral-mk4u48s-projects.vercel.app
-- **Health Endpoint**: `/healthz` (`/api/healthz`)
-- **API Endpoints**: `/api/dashboard`, `/api/devices`, `/api/energy`, `/api/automations`, `/api/states`
+- **Live Production URL**: https://smart-home-automation-zeta.vercel.app
+- **Health Endpoint**: https://smart-home-automation-zeta.vercel.app/healthz
+- **API Endpoints**: `/api/dashboard`, `/api/devices`, `/api/energy`, `/api/automations`, `/api/states`, `/api/reset`
 
 ## License
 
