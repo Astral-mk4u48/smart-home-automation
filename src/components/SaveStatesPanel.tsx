@@ -12,6 +12,7 @@ interface SaveStatesPanelProps {
   onApplyState: (stateId: string) => Promise<void>;
   onCaptureState: (payload: { name: string; description: string }) => Promise<void>;
   onDeleteState: (stateId: string) => Promise<void>;
+  onResetDeck: () => Promise<void>;
 }
 
 function previewStateDiff(devices: Device[], slot: SaveState) {
@@ -61,6 +62,7 @@ export function SaveStatesPanel({
   onApplyState,
   onCaptureState,
   onDeleteState,
+  onResetDeck,
 }: SaveStatesPanelProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -85,12 +87,22 @@ export function SaveStatesPanel({
         onSubmit={handleCapture}
         className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-6 sm:p-5"
       >
-        <div className="sm:col-span-6">
-          <h2 className="text-base font-semibold text-ink">Capture Current Home State</h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Freeze every device power level, dimmer setting, thermostat setpoint, and deadbolt into
-            a numbered slot you can restore in one click.
-          </p>
+        <div className="flex flex-col gap-3 sm:col-span-6 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-ink">Capture Current Home State</h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Freeze every device power level, dimmer setting, thermostat setpoint, and deadbolt into
+              a numbered slot you can restore in one click.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busyIds.has('reset-deck')}
+            onClick={() => void onResetDeck()}
+            className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-canvas px-3 text-xs font-medium text-muted hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+          >
+            {busyIds.has('reset-deck') ? 'Resetting...' : 'Reset Defaults'}
+          </button>
         </div>
 
         <div className="flex flex-col gap-1 sm:col-span-2">
